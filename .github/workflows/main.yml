@@ -18,6 +18,35 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Extract project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="VELMOTION-Studio-v0.2.0-UPDATED.zip"
+          if [ -f "$ARCHIVE" ]; then
+            mkdir -p .velmotion_extract
+            unzip -oq "$ARCHIVE" -d .velmotion_extract
+            if [ -d ".velmotion_extract/VELMOTION-Studio" ]; then
+              cp -a .velmotion_extract/VELMOTION-Studio/. .
+            else
+              echo "Expected VELMOTION-Studio folder not found inside archive."
+              find .velmotion_extract -maxdepth 3 -type f | head -80
+              exit 1
+            fi
+          else
+            echo "ZIP not found; checking for already-extracted project files."
+            test -f settings.gradle.kts || {
+              echo "Neither project ZIP nor settings.gradle.kts found in repository root."
+              exit 1
+            }
+          fi
+
+      - name: Verify Gradle project
+        run: |
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+          echo "Gradle project files found."
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -31,3 +60,4 @@ jobs:
         with:
           name: VELMOTION-Studio-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
